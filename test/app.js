@@ -20,6 +20,7 @@ const aauth = initializeAuth(adminApp, { persistence: inMemoryPersistence });
 const S = { emps: {}, running: {}, today: {}, all: {}, tablets: {} };
 let off = 0, tablet = null, admin = null, prevScreen = 'screen-setup', tabletUnsubs = [], adminUnsubs = [], todayUnsub = null, todayKey = 0, connected = false;
 const now = () => Date.now() + off;
+const RECENT_DAYS = 14; // wie in deze periode op deze tuin knopte, staat bovenaan
 const deviceId = (() => { let id = localStorage.getItem('kt_device'); if (!id) { id = 'dev-' + Math.random().toString(36).slice(2) + '-' + Date.now(); localStorage.setItem('kt_device', id); } return id; })();
 const emp = id => S.emps[id] ? { id, ...S.emps[id] } : { id, name: 'Onbekend (' + id + ')', lang: 'nl' };
 const arr = o => Object.entries(o || {}).map(([id, v]) => ({ id, ...v }));
@@ -75,7 +76,8 @@ function startTablet(k) {
 function subscribeToday() {
   if (todayUnsub) todayUnsub();
   todayKey = dayStart(now());
-  todayUnsub = onValue(query(ref(db, 'laps'), orderByChild('ts'), startAt(todayKey)), s => { S.today = s.val() || {}; renderLaps(); }, fail);
+  // laatste 14 dagen: vandaag voor de lijst onderaan, de rest voor het slim sorteren van de namen
+  todayUnsub = onValue(query(ref(db, 'laps'), orderByChild('ts'), startAt(dayStart(now(), RECENT_DAYS - 1))), s => { S.today = s.val() || {}; renderPersons(); renderLaps(); }, fail);
 }
 function stopTablet(clear = true) { tabletUnsubs.forEach(u => u()); tabletUnsubs = []; if (todayUnsub) { todayUnsub(); todayUnsub = null; } if (clear) tablet = null; }
 function released() { if (!tablet) return; stopTablet(); localStorage.removeItem('kt_tablet'); closeModal(); renderSetup('Dit tablet is vrijgegeven door de beheerder. Kies opnieuw de locatie.'); }
@@ -93,9 +95,17 @@ function renderPersons() {
   if (!tablet) return;
   const act = arr(S.emps).filter(e => e.active !== false), byName = (a, b) => a.name.localeCompare(b.name, 'nl');
   const run = act.filter(e => S.running[e.id]).sort((a, b) => S.running[b.id].start - S.running[a.id].start), idle = act.filter(e => !S.running[e.id]).sort(byName);
-  $('#persons-list').innerHTML = !act.length ? '<p class="empty">Nog geen medewerkers. Voeg ze toe via Beheer.</p>' : [...run, ...idle].map(e => `<div class="person-row ${rowStatus(e.id)}" id="row-${h(e.id)}">
+  // slim sorteren: wie de laatste 14 dagen op deze tuin knopte eerst, daarna de rest (alfabetisch)
+  const here = new Set(liveLaps(S.today).filter(l => l.tab === tablet && l.ts >= dayStart(now(), RECENT_DAYS - 1)).map(l => l.emp));
+  const mine = idle.filter(e => here.has(e.id)), rest = idle.filter(e => !here.has(e.id));
+  const head = t => `<div class="list-head">${t}</div>`;
+  const row = e => `<div class="person-row ${rowStatus(e.id)}" id="row-${h(e.id)}">
     <div class="avatar">${h(ini(e.name))}</div><span class="name-label">${h(e.name)}${e.lang && e.lang !== 'nl' ? `<span class="lang-tag">${h(e.lang.toUpperCase())}</span>` : ''}</span>
-    <span class="timer-disp" id="disp-${h(e.id)}">${fmt(elapsed(e.id))}</span><span id="btns-${h(e.id)}">${btnHTML(e.id)}</span></div>`).join('');
+    <span class="timer-disp" id="disp-${h(e.id)}">${fmt(elapsed(e.id))}</span><span id="btns-${h(e.id)}">${btnHTML(e.id)}</span></div>`;
+  if (!act.length) { $('#persons-list').innerHTML = '<p class="empty">Nog geen medewerkers. Voeg ze toe via Beheer.</p>'; return; }
+  $('#persons-list').innerHTML = (run.length ? head('Nu bezig') + run.map(row).join('') : '')
+    + (mine.length ? head('Op deze tuin') + mine.map(row).join('') : '')
+    + (rest.length ? head(mine.length ? 'Overige medewerkers' : 'Medewerkers') + rest.map(row).join('') : '');
 }
 function renderLaps() {
   if (!tablet) return;
@@ -340,6 +350,18 @@ $('#reset-tab').onclick = () => modal('<h2 style="font-size:18px">Dit tablet res
   if (k && S.tablets[k] === deviceId) await remove(ref(adb, 'tablets/' + k)).catch(() => {});
   await signOut(auth).catch(() => {}); await doLogout();
 } }]);
+
+// ── Terug-knop van Android afvangen ──────────────────────────────────────
+// Zonder dit sluit "terug" de app, en als de app is vastgezet blijft de tablet op een leeg scherm hangen.
+// We zetten een extra stap in de geschiedenis; "terug" sluit dan alleen een venster of gaat terug naar het tabletscherm.
+const armBack = () => { if (!history.state || !history.state.kt) history.pushState({ kt: 1 }, ''); };
+document.addEventListener('pointerdown', armBack, true); // Chrome telt dit alleen mee na een aanraking
+window.addEventListener('popstate', () => {
+  if ($('#modal').classList.contains('open')) closeModal();
+  else if (['screen-admin', 'screen-login'].includes($('.screen.active').id)) { if (admin && $('.screen.active').id === 'screen-admin') doLogout(); else show(tablet ? 'screen-timer' : 'screen-setup'); }
+  armBack();
+});
+armBack();
 
 // ── Opstarten ────────────────────────────────────────────────────────────
 let booted = false;
