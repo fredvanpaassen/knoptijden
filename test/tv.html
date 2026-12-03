@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knoptijden — TV</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{background:#1f1f1d}
+.envbar{position:fixed;top:0;left:0;right:0}
+.code-box{max-width:380px;margin:12vh auto;background:#2C2C2A;color:#fff;border-radius:14px;padding:2rem;text-align:center}
+.code-box h2{font-size:22px;margin-bottom:6px}.code-box p{color:#bbb;font-size:15px;margin-bottom:16px}
+.code-box input{text-align:center;font-size:22px;letter-spacing:4px}
+#screen-tv{display:block;padding:20px 24px}
+#screen-tv[hidden],.code-box[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="envbar" id="envbar" hidden></div>
+
+<form class="code-box" id="code-box" hidden>
+  <h2>TV-scherm koppelen</h2>
+  <p>Voer de tv-code in. Dit hoeft maar één keer.</p>
+  <input type="password" id="tv-code" placeholder="••••••" autocomplete="off">
+  <button class="btn btn-primary" type="submit" style="width:100%;margin-top:12px">Koppelen</button>
+  <div class="err" id="tv-err"></div>
+</form>
+
+<div id="screen-tv" hidden>
+  <div class="tv-top"><h1>Knoptijden</h1><span style="display:flex;align-items:center;gap:16px"><span id="tv-sync" style="font-size:14px;color:#aaa"></span><span class="tv-clock" id="tv-clock"></span></span></div>
+  <div class="tv-cols" id="tv-cols"></div>
+</div>
+
+<script type="module" src="tv.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "roles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "employees": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).exists()",
+      ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'admin'",
+      "$id": {
+        ".validate": "$id.matches(/^[0-9A-Z]{1,6}$/) && newData.hasChildren(['name', 'lang', 'active'])"
+      }
+    },
+    "running": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).exists()",
+      "$emp": {
+        ".write": "auth != null && (root.child('roles').child(auth.uid).val() === 'tablet' || root.child('roles').child(auth.uid).val() === 'admin')",
+        ".validate": "newData.hasChildren(['start', 'tab']) && newData.child('tab').val().matches(/^[ABC]$/) && root.child('employees').child($emp).exists()"
+      }
+    },
+    "laps": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).exists()",
+      ".indexOn": ["ts"],
+      "$id": {
+        ".write": "auth != null && (root.child('roles').child(auth.uid).val() === 'admin' || (root.child('roles').child(auth.uid).val() === 'tablet' && !data.exists() && newData.exists()))",
+        ".validate": "newData.hasChildren(['emp', 'tab', 'ms', 'ts']) && newData.child('ms').isNumber() && newData.child('tab').val().matches(/^[ABC]$/)"
+      }
+    },
+    "tablets": {
+      ".read": "auth != null && (root.child('roles').child(auth.uid).val() === 'tablet' || root.child('roles').child(auth.uid).val() === 'admin')",
+      "$t": {
+        ".write": "auth != null && (root.child('roles').child(auth.uid).val() === 'tablet' || root.child('roles').child(auth.uid).val() === 'admin')",
+        ".validate": "$t.matches(/^[ABC]$/) && newData.isString()"
+      }
+    }
+  }
+}
