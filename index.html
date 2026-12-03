@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knoptijden — Fred van Paassen Chrysanten</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#CC2200">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Knoptijden">
+</head>
+<body>
+<div class="envbar" id="envbar" hidden></div>
+
+<div class="app-bg"><div class="app-panel">
+
+<!-- LADEN -->
+<div id="screen-loading" class="screen active">
+  <div class="setup-box"><p><span class="spinner"></span>Verbinden...</p></div>
+</div>
+
+<!-- SETUP -->
+<div id="screen-setup" class="screen">
+  <div class="setup-box">
+    <h2>Welk tablet is dit?</h2>
+    <p id="setup-msg">Kies de locatie. Dit hoef je maar één keer te doen.</p>
+    <div id="setup-opts"></div>
+    <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--brand-gray-border)">
+      <button class="opt-btn" data-go="admin"><strong>Inloggen als beheerder</strong><span>Statistieken en instellingen</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- TIMER -->
+<div id="screen-timer" class="screen">
+  <div class="topbar">
+    <div><h1 id="timer-title">Knoptijden</h1><div class="sub" id="timer-sub"></div></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:12px;color:var(--brand-gray-mid)"><span class="sync-dot" id="sync-dot"></span><span id="sync-label">Verbinden...</span></span>
+      <button class="btn btn-outline" data-go="admin">Beheer</button>
+    </div>
+  </div>
+  <div id="persons-list"></div>
+  <div style="margin-top:1.75rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;gap:8px;flex-wrap:wrap">
+      <span class="section-title">Rondetijden vandaag — snelste eerst</span>
+      <button class="btn btn-dark" data-act="csv" style="font-size:13px">Exporteer CSV</button>
+    </div>
+    <div id="laps-container"></div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen">
+  <form class="login-wrap" id="login-form">
+    <h2>Beheerderslogin</h2>
+    <input type="email" id="login-email" placeholder="E-mailadres" autocomplete="username" style="margin-bottom:10px">
+    <input type="password" id="login-pwd" placeholder="Wachtwoord" autocomplete="current-password">
+    <button class="btn btn-primary" type="submit" style="width:100%;margin-top:12px">Inloggen</button>
+    <div class="err" id="login-err"></div>
+    <button class="btn" type="button" id="login-back" style="width:100%;margin-top:6px">Terug</button>
+  </form>
+</div>
+
+<!-- ADMIN -->
+<div id="screen-admin" class="screen">
+  <div class="topbar">
+    <div><h1>Beheer</h1><div class="sub" id="admin-sub">Fred van Paassen Chrysanten — Admin dashboard</div></div>
+    <button class="btn btn-outline" id="logout-btn">Uitloggen</button>
+  </div>
+  <div class="tab-row" id="tabs">
+    <button class="tab active" data-tab="names">Medewerkers</button>
+    <button class="tab" data-tab="history">Alle rondetijden</button>
+    <button class="tab" data-tab="running">Lopende timers</button>
+    <button class="tab" data-tab="stats">Statistieken</button>
+    <button class="tab" data-tab="mail">Dagmail</button>
+    <button class="tab" data-tab="tv">TV-scherm</button>
+    <button class="tab" data-tab="tablets">Tablets</button>
+  </div>
+
+  <div id="tp-names">
+    <div class="admin-panel">
+      <h3>Namenlijst uploaden</h3>
+      <p class="hint">Excel of CSV, zoals de Priva-lijst: Voornaam, Achternaam, Nummer, Land. Aan de hand van het land krijgt iedereen automatisch de juiste taal op de tablet (aan te passen per persoon). Wie geen Priva-nummer heeft, krijgt een lettercode.</p>
+      <div class="drop" id="drop">Sleep een bestand hierheen of
+        <label style="color:var(--brand-red);cursor:pointer;text-decoration:underline">kies een bestand<input type="file" id="file-in" accept=".xlsx,.xls,.csv,.txt" hidden></label>
+      </div>
+    </div>
+    <div class="admin-panel">
+      <h3>Medewerkers beheren</h3>
+      <p class="hint">Uitzendkracht weg? Zet hem op inactief. Hij verdwijnt dan van de tablets, maar zijn oude rondes blijven in de statistieken.</p>
+      <div class="emp-grid" style="font-size:12px;color:var(--brand-gray-mid)"><span>Nr</span><span>Naam</span><span>Taal op tablet</span><span></span></div>
+      <div id="emp-list"></div>
+      <div class="emp-grid" style="margin-top:12px">
+        <input type="text" id="new-nr" placeholder="Nr">
+        <input type="text" id="new-name" placeholder="Nieuwe naam toevoegen...">
+        <select id="new-lang" class="lsel"></select>
+        <button class="btn btn-primary" id="add-btn">Toevoegen</button>
+      </div>
+    </div>
+    <button class="btn btn-dark" id="save-names">Namen opslaan &amp; synchroniseren</button>
+  </div>
+
+  <div id="tp-history" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:8px;flex-wrap:wrap">
+      <span style="font-size:14px;color:var(--brand-gray-mid)" id="history-count"></span>
+      <button class="btn btn-dark" data-act="csv" style="font-size:13px">Exporteer CSV</button>
+    </div>
+    <div class="scroll" id="history-table"></div>
+    <details class="admin-panel" style="margin-top:1rem">
+      <summary style="cursor:pointer;font-weight:500">Verwijderde regels (<span id="del-count">0</span>)</summary>
+      <p class="hint" style="margin-top:8px">Alleen zichtbaar voor beheerders. Een verwijderde regel kun je terugzetten.</p>
+      <div id="del-list"></div>
+    </details>
+  </div>
+
+  <div id="tp-running" style="display:none">
+    <div class="admin-panel">
+      <h3>Lopende timers op alle tablets</h3>
+      <p class="hint">Iemand vergeten te stoppen of een tablet uitgevallen? Stop de timer hier. Kies "Afbreken" als de tijd niet klopt: dan wordt er geen ronde opgeslagen.</p>
+      <div id="running-list"></div>
+    </div>
+  </div>
+
+  <div id="tp-stats" style="display:none">
+    <div class="stats-grid" id="stats-grid"></div>
+    <div class="scroll" id="per-person-stats"></div>
+  </div>
+
+  <div id="tp-mail" style="display:none">
+    <p class="hint" style="text-align:center">Zo ziet de dagmail eruit. De echte mail wordt elke werkdag automatisch verstuurd.<br>
+      <span style="display:inline-flex;gap:6px;margin-top:8px"><button class="btn" data-day="0">Vandaag</button><button class="btn" data-day="1">Gisteren</button></span>
+    </p>
+    <div id="mail-preview"></div>
+  </div>
+
+  <div id="tp-tv" style="display:none">
+    <div class="admin-panel">
+      <h3>TV-scherm kantine</h3>
+      <p class="hint">Open dit adres op de tv in de kantine(s). De eerste keer vraagt de tv om de tv-code; daarna onthoudt hij dat. Het scherm toont per tuin wie nu bezig is en per persoon de beste ronde binnen de tijd van de afgelopen 7 dagen. Op de tv kan niets worden aangepast.</p>
+      <p style="font-family:monospace;font-size:15px;word-break:break-all;margin-bottom:10px" id="tv-url"></p>
+      <a class="btn btn-primary" id="tv-link" href="tv.html" target="_blank" rel="noopener">Open TV-scherm</a>
+    </div>
+  </div>
+
+  <div id="tp-tablets" style="display:none">
+    <div class="admin-panel">
+      <h3>Geregistreerde tablets</h3>
+      <div id="tablets-status"></div>
+    </div>
+    <div class="admin-panel">
+      <h3>Tablet resetten</h3>
+      <p class="hint">Dit tablet opnieuw instellen, of een specifiek tablet vrijgeven zodat een ander apparaat die locatie kan kiezen.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="reset-tab">Dit tablet resetten</button>
+        <button class="btn btn-dark" data-rel="A">Tablet A vrijgeven</button>
+        <button class="btn btn-dark" data-rel="B">Tablet B vrijgeven</button>
+        <button class="btn btn-dark" data-rel="C">Tablet C vrijgeven</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div></div>
+
+<div class="modal" id="modal"><div class="modal-card" id="modal-card"><div id="modal-body"></div><div class="modal-btns" id="modal-btns"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
