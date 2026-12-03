@@ -7,7 +7,7 @@ import { T, MIN, MIN_LAP, LANGS, COUNTRY, h, ini, fmt, clock, dstr, dayStart, li
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const ENV = pickEnv(), CFG = CONFIGS[ENV];
-if (ENV === 'test') { $('#envbar').hidden = false; $('#envbar').textContent = 'TESTOMGEVING — deze gegevens zijn niet echt'; }
+if (ENV === 'test') { $('#envbar').hidden = false; $('#envbar').textContent = 'TESTVERSIE — wordt later overgezet naar de definitieve app'; }
 if (!CFG) { document.body.innerHTML = '<p style="padding:2rem;font-family:sans-serif">De live-omgeving is nog niet ingesteld (config.js).</p>'; throw new Error('geen config'); }
 
 // Twee losse verbindingen: één voor het tablet (blijft ingelogd), één voor de beheerder (alleen zolang de pagina open is)
